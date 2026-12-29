@@ -45,6 +45,8 @@ jobs:
           APP_GRADLE="$ANDROID_DIR/app/build.gradle"
           if [ -f "$APP_GRADLE" ]; then
             sed -i 's/isMinifyEnabled/minifyEnabled/g' "$APP_GRADLE"
+            sed -i 's/isShrinkResources/shrinkResources/g' "$APP_GRADLE"
+            sed -i 's/isDebuggable/debuggable/g' "$APP_GRADLE"
           fi
 
           echo "Building in: $ANDROID_DIR"
