@@ -38,36 +38,13 @@ jobs:
           ANDROID_DIR=$(find extracted -maxdepth 5 -name "gradlew" -exec dirname {} \; | head -n 1)
 
           if [ -z "$ANDROID_DIR" ]; then
-            PKG_DIR=$(find extracted -maxdepth 4 -name "package.json" -exec dirname {} \; | head -n 1)
-            if [ -n "$PKG_DIR" ]; then
-              cd "$PKG_DIR"
-              npm ci || npm install
-              if [ ! -d "android" ]; then
-                npx cap add android
-              fi
-              npx cap sync android
-              ANDROID_DIR="$PKG_DIR/android"
-            fi
-          fi
-
-          if [ -z "$ANDROID_DIR" ]; then
-            WEB_DIR=$(find extracted -maxdepth 4 -name "index.html" -exec dirname {} \; | head -n 1)
-            if [ -n "$WEB_DIR" ]; then
-              mkdir -p cap-app/www
-              cp -r "$WEB_DIR"/* cap-app/www/
-              cd cap-app
-              npm init -y
-              npm install @capacitor/core @capacitor/cli @capacitor/android
-              npx cap init "QuranPuzzle" "com.example.quranpuzzle" --web-dir=www
-              npx cap add android
-              npx cap sync android
-              ANDROID_DIR="$PWD/android"
-            fi
-          fi
-
-          if [ -z "$ANDROID_DIR" ]; then
-            echo "لم يتم العثور على مشروع Android أو package.json أو index.html داخل الـ ZIP"
+            echo "لم يتم العثور على gradlew داخل الـ ZIP"
             exit 1
+          fi
+
+          APP_GRADLE="$ANDROID_DIR/app/build.gradle"
+          if [ -f "$APP_GRADLE" ]; then
+            sed -i 's/isMinifyEnabled/minifyEnabled/g' "$APP_GRADLE"
           fi
 
           echo "Building in: $ANDROID_DIR"
