@@ -36,30 +36,33 @@ jobs:
       - name: Prepare & Build APK
         run: |
           ANDROID_DIR=$(find extracted -maxdepth 5 -name "gradlew" -exec dirname {} \; | head -n 1)
-
           if [ -z "$ANDROID_DIR" ]; then
             echo "لم يتم العثور على gradlew داخل الـ ZIP"
             exit 1
           fi
 
           APP_GRADLE="$ANDROID_DIR/app/build.gradle"
-          if [ -f "$APP_GRADLE" ]; then
-            sed -i 's/isMinifyEnabled/minifyEnabled/g' "$APP_GRADLE"
-            sed -i 's/isShrinkResources/shrinkResources/g' "$APP_GRADLE"
-            sed -i 's/isDebuggable/debuggable/g' "$APP_GRADLE"
-
-            cat <<'EOF' >> "$APP_GRADLE"
-
-configurations.all {
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
-    resolutionStrategy {
-        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
-        force 'org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22'
-    }
-}
-EOF
-          fi
+          python3 - "$APP_GRADLE" <<'PY'
+          import sys
+          path = sys.argv[1]
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+          text = text.replace("isMinifyEnabled", "minifyEnabled")
+          text = text.replace("isShrinkResources", "shrinkResources")
+          text = text.replace("isDebuggable", "debuggable")
+          extra = """
+          configurations.all {
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+              resolutionStrategy {
+                  force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+                  force 'org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22'
+              }
+          }
+          """
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text + extra)
+          PY
 
           echo "Building in: $ANDROID_DIR"
           cd "$ANDROID_DIR"
